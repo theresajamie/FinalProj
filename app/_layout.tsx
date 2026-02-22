@@ -1,24 +1,61 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
-
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Stack, router } from "expo-router";
+import { Alert, Pressable, Text } from "react-native";
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+
+  /* 🔴 LOGOUT FUNCTION */
+  const handleLogout = () => {
+    Alert.alert("Logout", "Are you sure you want to logout?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Logout",
+        style: "destructive",
+        onPress: async () => {
+          await AsyncStorage.removeItem("USER_DATA");
+          router.replace("/login");
+        }
+      }
+    ]);
+  };
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <Stack
+      screenOptions={{
+        headerShown: true,
+
+        /* 👉 LOGOUT BUTTON (TOP RIGHT) */
+        headerRight: () => (
+          <Pressable onPress={handleLogout} style={{ marginRight: 15 }}>
+            <Text style={{ color: "red", fontWeight: "bold" }}>
+              Logout
+            </Text>
+          </Pressable>
+        )
+      }}
+    >
+      {/* 🔵 SCREENS */}
+      <Stack.Screen
+        name="index"
+        options={{ headerShown: false }}  // hide on landing
+      />
+
+      <Stack.Screen
+        name="login"
+        options={{ headerShown: false }}  // hide logout
+      />
+
+      <Stack.Screen
+        name="register"
+        options={{ headerShown: false }}  // hide logout
+      />
+
+      <Stack.Screen name="sos" />
+      <Stack.Screen name="map" />
+      <Stack.Screen name="driver" />
+      <Stack.Screen name="hospital" />
+      <Stack.Screen name="add-family" />
+      <Stack.Screen name="hospital-setup" />
+    </Stack>
   );
 }
