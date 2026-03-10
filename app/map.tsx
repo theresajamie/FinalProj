@@ -1,7 +1,8 @@
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
+import { io, Socket } from "socket.io-client";
 
 export default function DemoMap() {
   const params = useLocalSearchParams();
@@ -9,35 +10,49 @@ export default function DemoMap() {
   const userLat = Number(params.latitude);
   const userLng = Number(params.longitude);
 
-  // 🚑 ambulance starts from nearby location
+  /* ---------------- SOCKET REF ---------------- */
+  const socketRef = useRef<Socket | null>(null);
+
+  /* ---------------- AMBULANCE STATE ---------------- */
   const [ambulance, setAmbulance] = useState({
     latitude: userLat + 0.01,
     longitude: userLng - 0.01
   });
 
-  const [eta, setEta] = useState(8); // minutes (demo)
+  const [eta, setEta] = useState(8);
 
-  // 🧭 MOVE AMBULANCE TOWARDS USER
+  /* ---------------- CONNECT SOCKET ONLY ONCE ---------------- */
   useEffect(() => {
-    const interval = setInterval(() => {
-      setAmbulance((prev) => {
-        const newLat =
-          prev.latitude + (userLat - prev.latitude) * 0.15;
-        const newLng =
-          prev.longitude + (userLng - prev.longitude) * 0.15;
+    socketRef.current = io("http://192.168.21.92:5000");
 
-        return { latitude: newLat, longitude: newLng };
+    socketRef.current.on("connect", () => {
+      console.log("Map connected to backend");
+    });
+
+    socketRef.current.on("location-update", (data) => {
+      console.log("Received location:", data);
+
+      setAmbulance({
+        latitude: data.lat,
+        longitude: data.lng
       });
 
       setEta((prev) => (prev > 1 ? prev - 1 : 1));
-    }, 2000);
+    });
 
-    return () => clearInterval(interval);
+    socketRef.current.on("disconnect", () => {
+      console.log("Map disconnected");
+    });
+
+    return () => {
+      socketRef.current?.disconnect();
+    };
   }, []);
 
+  /* ---------------- UI ---------------- */
   return (
     <View style={styles.container}>
-      {/* 🚑 DRIVER INFO CARD */}
+      {/* DRIVER INFO CARD */}
       <View style={styles.card}>
         <Text style={styles.cardTitle}>🚑 Ambulance Assigned</Text>
         <Text>Driver: Ramesh Kumar</Text>
@@ -45,12 +60,12 @@ export default function DemoMap() {
         <Text>ETA: {eta} mins</Text>
       </View>
 
-      {/* 🗺 MAP */}
+      {/* MAP */}
       <MapView
         style={styles.map}
-        initialRegion={{
-          latitude: userLat,
-          longitude: userLng,
+        region={{
+          latitude: ambulance.latitude,
+          longitude: ambulance.longitude,
           latitudeDelta: 0.02,
           longitudeDelta: 0.02
         }}
@@ -61,7 +76,7 @@ export default function DemoMap() {
           title="You"
         />
 
-        {/* 🚑 AMBULANCE IMAGE */}
+        {/* AMBULANCE */}
         <Marker coordinate={ambulance}>
           <Image
             source={require("../assets/images/ambulance.png")}
@@ -74,9 +89,10 @@ export default function DemoMap() {
   );
 }
 
+/* ---------------- STYLES ---------------- */
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
-
   map: { flex: 1 },
 
   card: {
