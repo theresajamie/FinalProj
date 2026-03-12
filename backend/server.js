@@ -25,11 +25,11 @@ io.on("connection", (socket) => {
   socket.on("ambulance-location", (data) => {
     console.log("Location received:", data);
 
-    // Broadcast to all clients
+    // broadcast live location
     io.emit("location-update", data);
   });
 
-  /* Trip completed event */
+  /* Trip completed */
   socket.on("trip-completed", (data) => {
     console.log("Trip completed by:", data.ambulanceId);
   });
@@ -41,9 +41,10 @@ io.on("connection", (socket) => {
 
 /* -------- TEST ROUTE -------- */
 app.get("/test-trip", (req, res) => {
+
   io.to("DRIVER-101").emit("new-trip", {
-    driverId: "DRIVER-101",
-    patientName: "Arun Kumar"
+    patientName: "Arun Kumar",
+    ambulanceId: "AMB-101"
   });
 
   res.send("Trip sent successfully 🚑");
@@ -51,7 +52,9 @@ app.get("/test-trip", (req, res) => {
 
 /* -------- ASSIGN TRIP ROUTE -------- */
 app.get("/assign-trip", (req, res) => {
-  io.emit("new-trip", {
+
+  io.to("DRIVER-101").emit("new-trip", {
+    patientName: "Arun Kumar",
     ambulanceId: "AMB-101",
     patientLat: 12.9716,
     patientLng: 77.5946

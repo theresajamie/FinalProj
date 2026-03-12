@@ -2,25 +2,36 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from "react-native";
 
+/* -------- TYPE -------- */
+type Ambulance = {
+  type: string;
+  count: number;
+};
+
 export default function AmbulanceAvailability() {
-  const [ambulances, setAmbulances] = useState<any[]>([]);
+  const [ambulances, setAmbulances] = useState<Ambulance[]>([]);
 
   /* ---------------- LOAD DATA ---------------- */
   useFocusEffect(
     useCallback(() => {
       const load = async () => {
         const data = await AsyncStorage.getItem("AMBULANCES");
-        if (data) setAmbulances(JSON.parse(data));
-        else setAmbulances([]);
+
+        if (data) {
+          setAmbulances(JSON.parse(data));
+        } else {
+          setAmbulances([]);
+        }
       };
+
       load();
     }, [])
   );
@@ -34,7 +45,9 @@ export default function AmbulanceAvailability() {
         style: "destructive",
         onPress: async () => {
           const updated = ambulances.filter((_, i) => i !== index);
+
           setAmbulances(updated);
+
           await AsyncStorage.setItem(
             "AMBULANCES",
             JSON.stringify(updated)
@@ -73,11 +86,13 @@ export default function AmbulanceAvailability() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 15 },
+
   title: {
     fontSize: 22,
     fontWeight: "bold",
     marginBottom: 15
   },
+
   card: {
     backgroundColor: "#fff",
     padding: 15,
@@ -85,13 +100,19 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     elevation: 3
   },
-  bold: { fontWeight: "bold", fontSize: 16 },
+
+  bold: {
+    fontWeight: "bold",
+    fontSize: 16
+  },
+
   editBtn: {
     backgroundColor: "#007AFF",
     padding: 10,
     borderRadius: 8,
     marginRight: 10
   },
+
   deleteBtn: {
     backgroundColor: "red",
     padding: 10,
