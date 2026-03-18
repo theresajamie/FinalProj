@@ -45,6 +45,7 @@ async function getUserLocation() {
 
 export default function SOSPage() {
   const [showPopup, setShowPopup] = useState(false);
+  const [showFamilySelect, setShowFamilySelect] = useState(false);
   const [familyMembers, setFamilyMembers] = useState<any[]>([]);
 
   /* ---------------- LOAD FAMILY MEMBERS ---------------- */
@@ -61,34 +62,33 @@ export default function SOSPage() {
 
   /* ---------------- DELETE MEMBER ---------------- */
   const deleteMember = (id: string) => {
-  Alert.alert(
-    "Confirm Delete",
-    "Are you sure you want to remove this family member?",
-    [
-      {
-        text: "Cancel",
-        style: "cancel"
-      },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          const updated = familyMembers.filter(m => m.id !== id);
-          setFamilyMembers(updated);
+    Alert.alert(
+      "Confirm Delete",
+      "Are you sure you want to remove this family member?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            const updated = familyMembers.filter(m => m.id !== id);
+            setFamilyMembers(updated);
 
-          await AsyncStorage.setItem(
-            "FAMILY_MEMBERS",
-            JSON.stringify(updated)
-          );
+            await AsyncStorage.setItem(
+              "FAMILY_MEMBERS",
+              JSON.stringify(updated)
+            );
+          }
         }
-      }
-    ]
-  );
-};
+      ]
+    );
+  };
 
   /* ---------------- OPTION SELECTION ---------------- */
   const selectOption = async (option: string) => {
     try {
+      if (option === "For Family") return;
+
       setShowPopup(false);
 
       const coords = await getUserLocation();
@@ -163,7 +163,7 @@ export default function SOSPage() {
         </View>
       ))}
 
-      {/* 🔔 POPUP */}
+      {/* 🔔 MAIN POPUP */}
       <Modal transparent visible={showPopup} animationType="fade">
         <View style={styles.overlay}>
           <View style={styles.popup}>
@@ -178,7 +178,10 @@ export default function SOSPage() {
 
             <TouchableOpacity
               style={styles.option}
-              onPress={() => selectOption("For Family")}
+              onPress={() => {
+                setShowPopup(false);
+                setShowFamilySelect(true);
+              }}
             >
               <Text>For Family</Text>
             </TouchableOpacity>
@@ -203,6 +206,57 @@ export default function SOSPage() {
           </View>
         </View>
       </Modal>
+
+      {/* 👨‍👩‍👧 FAMILY SELECTION MODAL */}
+      <Modal transparent visible={showFamilySelect} animationType="fade">
+        <View style={styles.overlay}>
+          <View style={styles.popup}>
+            <Text style={styles.popupTitle}>Select Family Member</Text>
+
+            {familyMembers.length === 0 ? (
+              <Text style={{ textAlign: "center", marginBottom: 10 }}>
+                No family members added
+              </Text>
+            ) : (
+              familyMembers.map(member => (
+                <TouchableOpacity
+                  key={member.id}
+                  style={styles.option}
+                  onPress={async () => {
+                    setShowFamilySelect(false);
+
+                    const coords = await getUserLocation();
+                    if (!coords) return;
+
+                    router.push({
+                      pathname: "/map",
+                      params: {
+                        latitude: coords.latitude.toString(),
+                        longitude: coords.longitude.toString(),
+                        patient: member.name,
+                        age: member.age,
+                        blood: member.blood,
+                        phone: member.phone
+                      }
+                    });
+                  }}
+                >
+                  <Text style={{ fontWeight: "bold" }}>{member.name}</Text>
+                  <Text>Age: {member.age} | Blood: {member.blood}</Text>
+                </TouchableOpacity>
+              ))
+            )}
+
+            <TouchableOpacity
+              style={styles.cancel}
+              onPress={() => setShowFamilySelect(false)}
+            >
+              <Text style={{ color: "white" }}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
@@ -5,7 +6,7 @@ import { io, Socket } from "socket.io-client";
 
 export default function DriverDashboard() {
 
-  const [tripsCompleted] = useState(24);
+  const [tripsCompleted, setTripsCompleted] = useState(0);
   const [status, setStatus] = useState<"AVAILABLE" | "ASSIGNED">("AVAILABLE");
 
   const socketRef = useRef<Socket | null>(null);
@@ -15,8 +16,20 @@ export default function DriverDashboard() {
 
       console.log("Driver screen active");
 
+      /* 🔢 LOAD TRIP COUNT */
+      const loadTripCount = async () => {
+        try {
+          const count = await AsyncStorage.getItem("tripCount");
+          setTripsCompleted(count ? parseInt(count) : 0);
+        } catch (e) {
+          console.log("Error loading trip count", e);
+        }
+      };
+
+      loadTripCount();
+
       /* 🔌 Create socket connection */
-      socketRef.current = io("http://192.168.21.92:5000", {
+      socketRef.current = io("http://192.168.23.14:5000", {
         transports: ["websocket"],
         reconnection: true
       });

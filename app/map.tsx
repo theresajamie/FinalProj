@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
-import MapView, { Marker } from "react-native-maps";
+import MapView, { AnimatedRegion, Marker } from "react-native-maps";
 import { io, Socket } from "socket.io-client";
 
 export default function DemoMap() {
@@ -10,10 +10,18 @@ export default function DemoMap() {
   const userLat = Number(params.latitude);
   const userLng = Number(params.longitude);
 
-  /* ---------------- SOCKET REF ---------------- */
   const socketRef = useRef<Socket | null>(null);
 
-  /* ---------------- AMBULANCE STATE ---------------- */
+  /* 🚑 Animated ambulance */
+const animatedCoordinate = useRef(
+  new AnimatedRegion({
+    latitude: userLat + 0.01,
+    longitude: userLng - 0.01,
+    latitudeDelta: 0.02,
+    longitudeDelta: 0.02
+  })
+).current as any;
+
   const [ambulance, setAmbulance] = useState({
     latitude: userLat + 0.01,
     longitude: userLng - 0.01
@@ -21,27 +29,38 @@ export default function DemoMap() {
 
   const [eta, setEta] = useState(8);
 
-  /* ---------------- CONNECT SOCKET ONLY ONCE ---------------- */
+  /* 🔌 SOCKET CONNECTION */
   useEffect(() => {
-    socketRef.current = io("http://192.168.21.92:5000");
+    socketRef.current = io("http://192.168.23.14:5000"); // ✅ FIXED IP
 
     socketRef.current.on("connect", () => {
-      console.log("Map connected to backend");
+      console.log("✅ Map connected to backend");
     });
 
     socketRef.current.on("location-update", (data) => {
-      console.log("Received location:", data);
+      console.log("📍 Received location:", data);
+
+      const newLat = data.lat;
+      const newLng = data.lng;
+
+      // 🔥 Smooth animation
+      animatedCoordinate.timing({
+        latitude: newLat,
+        longitude: newLng,
+        duration: 1000,
+        useNativeDriver: false
+      }).start();
 
       setAmbulance({
-        latitude: data.lat,
-        longitude: data.lng
+        latitude: newLat,
+        longitude: newLng
       });
 
       setEta((prev) => (prev > 1 ? prev - 1 : 1));
     });
 
     socketRef.current.on("disconnect", () => {
-      console.log("Map disconnected");
+      console.log("❌ Map disconnected");
     });
 
     return () => {
@@ -49,10 +68,9 @@ export default function DemoMap() {
     };
   }, []);
 
-  /* ---------------- UI ---------------- */
   return (
     <View style={styles.container}>
-      {/* DRIVER INFO CARD */}
+      {/* 🚑 INFO CARD */}
       <View style={styles.card}>
         <Text style={styles.cardTitle}>🚑 Ambulance Assigned</Text>
         <Text>Driver: Ramesh Kumar</Text>
@@ -60,7 +78,7 @@ export default function DemoMap() {
         <Text>ETA: {eta} mins</Text>
       </View>
 
-      {/* MAP */}
+      {/* 🗺️ MAP */}
       <MapView
         style={styles.map}
         region={{
@@ -70,20 +88,20 @@ export default function DemoMap() {
           longitudeDelta: 0.02
         }}
       >
-        {/* USER */}
+        {/* 👤 USER LOCATION */}
         <Marker
           coordinate={{ latitude: userLat, longitude: userLng }}
           title="You"
         />
 
-        {/* AMBULANCE */}
-        <Marker coordinate={ambulance}>
+        {/* 🚑 ANIMATED AMBULANCE */}
+        <Marker.Animated coordinate={animatedCoordinate}>
           <Image
             source={require("../assets/images/ambulance.png")}
             style={{ width: 40, height: 40 }}
             resizeMode="contain"
           />
-        </Marker>
+        </Marker.Animated>
       </MapView>
     </View>
   );
